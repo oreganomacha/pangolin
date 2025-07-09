@@ -41,6 +41,9 @@ import Image from "next/image";
 import { GenerateOidcUrlResponse } from "@server/routers/idp";
 import { Separator } from "./ui/separator";
 import { useTranslations } from "next-intl";
+import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@app/hooks/auth";
+import { useSearchParams } from "next/navigation";
 
 export type LoginFormIDP = {
     idpId: number;
@@ -55,6 +58,9 @@ type LoginFormProps = {
 
 export default function LoginForm({ redirect, onLogin, idps }: LoginFormProps) {
     const router = useRouter();
+    const { toast } = useToast();
+    const { login } = useAuth();
+    const searchParams = useSearchParams();
 
     const { env } = useEnvContext();
 
@@ -165,13 +171,41 @@ export default function LoginForm({ redirect, onLogin, idps }: LoginFormProps) {
         }
     }
 
+    async function handleSubmit(e: React.FormEvent) {
+        e.preventDefault();
+        setError("");
+        setLoading(true);
+
+        try {
+            const res = await api.post("/auth/login", {
+                email: form.getValues().email,
+                password: form.getValues().password
+            });
+
+            if (res.data.twoFactorEnabled) {
+                router.push("/auth/2fa");
+                return;
+            }
+
+            const redirectTo = searchParams.get("redirectTo");
+            if (redirectTo) {
+                router.push(redirectTo);
+            } else {
+                router.push("/");
+            }
+        } catch (e) {
+            setError(formatAxiosError(e, t("loginError")));
+            setLoading(false);
+        }
+    }
+
     return (
         <div className="space-y-4">
             {!mfaRequested && (
                 <>
                     <Form {...form}>
                         <form
-                            onSubmit={form.handleSubmit(onSubmit)}
+                            onSubmit={handleSubmit}
                             className="space-y-4"
                             id="form"
                         >

@@ -11,7 +11,10 @@ export const domains = sqliteTable("domains", {
 
 export const orgs = sqliteTable("orgs", {
     orgId: text("orgId").primaryKey(),
-    name: text("name").notNull()
+    name: text("name").notNull(),
+    description: text("description"),
+    dateCreated: text("dateCreated").notNull(),
+    passwordResetTokenExpiryHours: integer("passwordResetTokenExpiryHours").notNull().default(24)
 });
 
 export const orgDomains = sqliteTable("orgDomains", {

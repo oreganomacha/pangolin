@@ -165,7 +165,7 @@ export async function inviteUser(
 
             regenerateTracker.set(email, attempts + 1);
 
-            const inviteId = existingInvite[0].inviteId; // Retrieve the original inviteId
+            const inviteId = existingInvite[0].inviteId;
             const token = generateRandomString(
                 32,
                 alphabet("a-z", "A-Z", "0-9")
@@ -181,12 +181,7 @@ export async function inviteUser(
                     tokenHash,
                     expiresAt
                 })
-                .where(
-                    and(
-                        eq(userInvites.email, email),
-                        eq(userInvites.orgId, orgId)
-                    )
-                );
+                .where(eq(userInvites.inviteId, inviteId));
 
             const inviteLink = `${config.getRawConfig().app.dashboard_url}/invite?token=${inviteId}-${token}`;
 
@@ -196,7 +191,7 @@ export async function inviteUser(
                         email,
                         inviteLink,
                         expiresInDays: (validHours / 24).toString(),
-                        orgName: org[0].name || orgId,
+                        orgName: org[0].name,
                         inviterName: req.user?.email || req.user?.username
                     }),
                     {
@@ -219,25 +214,19 @@ export async function inviteUser(
             });
         }
 
-        // Create a new invite if none exists
-        const inviteId = generateRandomString(
-            10,
-            alphabet("a-z", "A-Z", "0-9")
-        );
+        // Create a new invitation
+        const inviteId = generateRandomString(32, alphabet("a-z", "A-Z", "0-9"));
         const token = generateRandomString(32, alphabet("a-z", "A-Z", "0-9"));
         const expiresAt = createDate(new TimeSpan(validHours, "h")).getTime();
-
         const tokenHash = await hashPassword(token);
 
-        await db.transaction(async (trx) => {
-            await trx.insert(userInvites).values({
-                inviteId,
-                orgId,
-                email,
-                expiresAt,
-                tokenHash,
-                roleId
-            });
+        await db.insert(userInvites).values({
+            inviteId,
+            email,
+            tokenHash,
+            orgId,
+            roleId,
+            expiresAt
         });
 
         const inviteLink = `${config.getRawConfig().app.dashboard_url}/invite?token=${inviteId}-${token}`;
@@ -248,13 +237,13 @@ export async function inviteUser(
                     email,
                     inviteLink,
                     expiresInDays: (validHours / 24).toString(),
-                    orgName: org[0].name || orgId,
+                    orgName: org[0].name,
                     inviterName: req.user?.email || req.user?.username
                 }),
                 {
                     to: email,
                     from: config.getNoReplyEmail(),
-                    subject: `You're invited to join ${org[0].name || orgId}`
+                    subject: `You're invited to join ${org[0].name}`
                 }
             );
         }
@@ -266,7 +255,7 @@ export async function inviteUser(
             },
             success: true,
             error: false,
-            message: "User invited successfully",
+            message: "Invitation created successfully",
             status: HttpCode.OK
         });
     } catch (error) {

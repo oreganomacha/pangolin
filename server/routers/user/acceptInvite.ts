@@ -70,7 +70,7 @@ export async function acceptInvite(
             );
         }
 
-        const { user, session } = await verifySession(req);
+        const { user } = await verifySession(req);
 
         // at this point we know the user exists
         if (!user) {
@@ -101,7 +101,6 @@ export async function acceptInvite(
         if (existingRole.length) {
             roleId = existingRole[0].roleId;
         } else {
-            // TODO: use the default role on the org instead of failing
             return next(
                 createHttpError(
                     HttpCode.BAD_REQUEST,

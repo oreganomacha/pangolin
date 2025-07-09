@@ -67,6 +67,12 @@ authenticated.post(
     verifyUserHasAction(ActionsEnum.updateOrg),
     org.updateOrg
 );
+authenticated.put(
+    "/org/:orgId/security",
+    verifyOrgAccess,
+    verifyUserHasAction(ActionsEnum.updateOrg),
+    org.updateOrgSecurity
+);
 authenticated.delete(
     "/org/:orgId",
     verifyOrgAccess,
@@ -176,6 +182,12 @@ authenticated.get(
 );
 
 authenticated.get(
+    "/org/:orgId/user-resources",
+    verifyOrgAccess,
+    resource.getUserResources
+);
+
+authenticated.get(
     "/org/:orgId/domains",
     verifyOrgAccess,
     verifyUserHasAction(ActionsEnum.listOrgDomains),
@@ -202,7 +214,8 @@ authenticated.post(
     verifyUserHasAction(ActionsEnum.inviteUser),
     user.inviteUser
 ); // maybe make this /invite/create instead
-unauthenticated.post("/invite/accept", user.acceptInvite); // this is supposed to be unauthenticated
+unauthenticated.post("/invite/accept", user.acceptInvite);
+unauthenticated.get("/invite/details", user.getInviteDetails);
 
 authenticated.get(
     "/resource/:resourceId/roles",
@@ -490,6 +503,20 @@ authenticated.put(
 );
 
 authenticated.get("/org/:orgId/user/:userId", verifyOrgAccess, user.getOrgUser);
+
+authenticated.post(
+    "/org/:orgId/user/:userId",
+    verifyOrgAccess,
+    verifyUserHasAction(ActionsEnum.getOrgUser),
+    user.updateUser
+);
+
+authenticated.post(
+    "/org/:orgId/user/:userId/reset-password",
+    verifyOrgAccess,
+    verifyUserHasAction(ActionsEnum.getOrgUser),
+    user.adminResetUserPassword
+);
 
 authenticated.get(
     "/org/:orgId/users",
